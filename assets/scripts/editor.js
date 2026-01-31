@@ -33,7 +33,15 @@ var app = new Vue({
         default: defaultTheme,
         lupeng: lupengTheme
       },
-      aboutDialogVisible: false
+      aboutDialogVisible: false,
+      // 渲染模式：local (本地渲染) 或 api (API渲染)
+      renderMode: 'local',
+      renderModeOptions: [
+        { label: '本地渲染', value: 'local' },
+        { label: 'API渲染', value: 'api' }
+      ],
+      apiUrl: 'http://localhost:3000/convert',
+      isLoading: false
     }
   },
   mounted () {
@@ -93,7 +101,55 @@ var app = new Vue({
       this.refresh()
     },
     refresh: function () {
-      this.output = this.renderWeChat(this.editor.getValue())
+      var self = this
+      var markdown = this.editor.getValue()
+      
+      if (this.renderMode === 'local') {
+        // 本地渲染
+        this.output = this.renderWeChat(markdown)
+      } else {
+        // API渲染
+        this.isLoading = true
+        axios({
+          method: 'post',
+          url: this.apiUrl,
+          data: {
+            markdown: markdown,
+            options: {
+              theme: this.currentTheme,
+              fonts: this.currentFont,
+              size: this.currentSize
+            }
+          }
+        }).then(function (resp) {
+          if (resp.data.success) {
+            self.output = resp.data.html
+          } else {
+            self.$message({
+              message: 'API渲染失败: ' + resp.data.error,
+              type: 'error'
+            })
+            // 失败时回退到本地渲染
+            self.output = self.renderWeChat(markdown)
+          }
+          self.isLoading = false
+        }).catch(function (error) {
+          console.error('API渲染错误:', error)
+          self.$message({
+            message: 'API连接失败，已回退到本地渲染',
+            type: 'warning'
+          })
+          // 失败时回退到本地渲染
+          self.output = self.renderWeChat(markdown)
+          self.isLoading = false
+        })
+      }
+    },
+    
+    // 渲染模式切换
+    renderModeChanged: function (mode) {
+      this.renderMode = mode
+      this.refresh()
     },
     copy: function () {
       var clipboardDiv = document.getElementById('output')

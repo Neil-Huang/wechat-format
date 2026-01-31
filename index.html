@@ -21,6 +21,13 @@
       <el-header class="top">
         <div class="logo">{{ title }}</div>
         <el-form size="mini" class="ctrl" :inline=true>
+          <el-form-item label="渲染模式">
+            <el-select v-model="renderMode" size="mini" placeholder="选择渲染模式" @change="renderModeChanged">
+              <el-option v-for="mode in renderModeOptions" :key="mode.value" :label="mode.label"
+                :value="mode.value">
+              </el-option>
+            </el-select>
+          </el-form-item>
           <el-form-item label="Editor Themes">
             <el-select v-model="currentEditorTheme" size="mini" placeholder="选择字体" @change="editorThemeChanged">
               <el-option v-for="editorTheme in editorThemes" :key="editorTheme.value" :label="editorTheme.label"
@@ -75,7 +82,11 @@
             <section>
               <div class="hint">全选复制或<a href="#" @click="copy" class="copy-button">点此复制</a>，然后在公众号编辑器粘贴</div>
               <div class="preview" contenteditable="true">
-                <div id="output" v-html="output">
+                <div v-if="isLoading" style="text-align: center; padding: 40px;">
+                  <el-icon class="is-loading"><i class="el-icon-loading"></i></el-icon>
+                  <span style="margin-left: 10px;">API渲染中...</span>
+                </div>
+                <div v-else id="output" v-html="output">
                 </div>
               </div>
             </section>
